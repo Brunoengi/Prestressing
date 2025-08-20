@@ -1,0 +1,5 @@
+# Electron
+.electron-builder/
+dist/
+node_modules/
+out/

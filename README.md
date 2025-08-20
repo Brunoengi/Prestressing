@@ -1,0 +1,58 @@
+# Electron + Next.js Application
+
+This project is a boilerplate for an Electron application integrated with Next.js. It serves as a starting point for building desktop applications using web technologies.
+
+## Project Structure
+
+```
+electron-next-app
+├── src
+│   ├── main
+│   │   └── main.ts          # Main entry point for the Electron application
+│   └── renderer
+│       ├── pages
+│       │   └── index.tsx    # Main page of the Next.js application
+│       └── next-env.d.ts     # TypeScript definitions for Next.js
+├── public
+│   └── favicon.ico           # Favicon for the application
+├── package.json              # npm configuration file
+├── tsconfig.json             # TypeScript configuration file
+└── README.md                 # Project documentation
+```
+
+## Getting Started
+
+To get started with this project, follow these steps:
+
+1. **Clone the repository:**
+   ```
+   git clone <repository-url>
+   cd electron-next-app
+   ```
+
+2. **Install dependencies:**
+   ```
+   npm install
+   ```
+
+3. **Run the application:**
+   ```
+   npm start
+   ```
+
+## Development
+
+- The main Electron process is located in `src/main/main.ts`.
+- The Next.js application is served from the `src/renderer` directory.
+- You can modify the main page by editing `src/renderer/pages/index.tsx`.
+
+## Building for Production
+
+To build the application for production, use the following command:
+```
+npm run build
+```
+
+## License
+
+This project is licensed under the MIT License. See the LICENSE file for more details.
