@@ -16,15 +16,14 @@
     "next": "^13.0.0",
     "react": "^18.0.0",
     "react-dom": "^18.0.0",
-    "sosec-ds": "^1.0.11"
+    "sosec-ds": "^1.0.17"
   },
   "devDependencies": {
+    "@tailwindcss/postcss": "^4.1.12",
     "@types/react": "^19.1.10",
-    "@tailwindcss/postcss": "^4.0.0-alpha",
-    "autoprefixer": "^10.4.21",
+    "autoprefixer": "^10.4.19",
     "concurrently": "^7.0.0",
-    "postcss": "^8.5.6",
-    "tailwindcss": "^4.0.0-alpha",
+    "postcss": "^8.4.38",
     "typescript": "^5.0.0"
   },
   "keywords": [],

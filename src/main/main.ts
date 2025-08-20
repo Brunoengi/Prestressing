@@ -1,6 +1,5 @@
 import { app, BrowserWindow } from 'electron';
 import path from 'path';
-import "sosec-ds/styles/globals.css"
 
 function createWindow() {
     const mainWindow = new BrowserWindow({

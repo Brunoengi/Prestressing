@@ -1,9 +1,12 @@
 import React from 'react';
-import { SplitScreen, Panel } from 'sosec-ds';
+import { SplitScreen} from 'sosec-ds';
+import {Panel} from 'sosec-ds';
+
+
 
 export default function Home() {
   return (
-    <div style={{ display: 'flex', height: '100vh' }}>
+    <div className="flex h-screen">
     <SplitScreen
       className="full-height"
       direction="horizontal"
@@ -12,12 +15,12 @@ export default function Home() {
         1
       ]}
     >
-      <Panel className="bg-dark text-gray-primary">
-        Painel Fixo (250px)
-      </Panel>
-      <Panel>
-        Painel Flus
-      </Panel>
+    <Panel className="bg-secondary text-white">
+    Secondary
+  </Panel>
+    <Panel className="bg-primary text-white">
+    Primary
+  </Panel>
     </SplitScreen>
     </div>
   );
