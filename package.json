@@ -16,7 +16,7 @@
     "next": "^13.0.0",
     "react": "^18.0.0",
     "react-dom": "^18.0.0",
-    "sosec-ds": "^1.0.17"
+    "sosec-ds": "^1.0.22"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.1.12",
