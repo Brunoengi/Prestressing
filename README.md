@@ -30,25 +30,28 @@ To get started with this project, follow these steps:
    cd electron-next-app
    ```
 
-2. **Install dependencies:**
+2. **Instale as dependências:**
    ```
    npm install
    ```
 
-3. **Run the application:**
+3. **Execute em modo de desenvolvimento:**
+   Este comando iniciará o servidor de desenvolvimento do Next.js e a aplicação Electron simultaneamente.
    ```
-   npm start
+   npm run dev:electron
    ```
 
 ## Development
 
 - The main Electron process is located in `src/main/main.ts`.
 - The Next.js application is served from the `src/renderer` directory.
-- You can modify the main page by editing `src/renderer/pages/index.tsx`.
+- You can modify the renderer pages by editing files under `src/renderer/pages/`.
 
 ## Building for Production
 
-To build the application for production, use the following command:
+Para construir a aplicação para produção, siga estes passos:
+
+1. **Construa e exporte a aplicação Next.js:**
 ```
 npm run build
 ```

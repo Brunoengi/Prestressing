@@ -2,21 +2,23 @@
   "name": "electron-next-app",
   "version": "1.0.0",
   "description": "An Electron application integrated with Next.js framework.",
-  "main": "src/main/main.ts",
-  "type": "module",
+  "main": "dist/main/main.js",
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "next build && next export",
+    "build:main": "tsc -p tsconfig.main.json",
     "start": "next start",
-    "electron": "electron .",
-    "dev:electron": "concurrently \"npm run dev\" \"npm run electron\""
+    "electron": "npm run build:main && electron .",
+    "dev:electron": "concurrently \"npm run dev\" \"npm run electron\"",
+    "postinstall": "npm run build:main"
   },
   "dependencies": {
     "electron": "^25.0.0",
+    "geometric-props": "^1.0.27",
     "next": "^13.0.0",
     "react": "^18.0.0",
     "react-dom": "^18.0.0",
-    "sosec-ds": "^1.0.22"
+    "sosec-ds": "^1.0.26"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.1.12",

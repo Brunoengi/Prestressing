@@ -1,0 +1,14 @@
+{
+  "compilerOptions": {
+    "target": "ES2020",
+    "module": "CommonJS", // A mudança crucial: compila para CommonJS
+    "outDir": "dist/main", // Coloca o resultado em um diretório separado
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "moduleResolution": "node"
+  },
+  "include": ["src/main/**/*.ts"], // Compila apenas os arquivos do processo principal
+  "exclude": ["node_modules"]
+}

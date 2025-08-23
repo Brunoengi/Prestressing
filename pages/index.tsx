@@ -1,7 +1,24 @@
 import React from 'react';
-import { Button, Sidebar, Typography } from 'sosec-ds';
+import { Button, Divider, Sidebar, Typography } from 'sosec-ds';
+
+  const sidebarItems = [
+  { id: 'geometricProps', name: 'Propriedades Geométricas', page: 'geometric-properties' },
+  { id: 'analyses', name: 'Análises', page: 'analyses' },
+  { id: 'reports', name: 'Relatórios', page: 'reports' },
+  { id: 'settings', name: 'Configurações', page: 'settings' },
+];
+
 
 export default function Home() {
+
+  const handleNewWindowClick = (pageName: string) => {
+      if (window.electronAPI) {
+        window.electronAPI.openNewWindow(pageName);
+      } else {
+        console.error('Electron API não encontrada. Verifique se está rodando no Electron.');
+      }
+    };
+
   return (
     <div className="flex h-screen bg-white">
       {/* Sidebar */}
@@ -12,26 +29,18 @@ export default function Home() {
             protendido pós-tracionadas
           </Typography>
         </Sidebar.Header>
-
         <Sidebar.Content className="flex-grow overflow-y-auto">
           <nav>
-            <ul className="space-y-2">
-              <Button width={'full'} borderRadius={'none'}><Typography size="xs" align="left">
-                  Propriedades Geométricas
-                </Typography></Button>
-              <li className="cursor-pointer rounded-md p-2 hover:bg-slate-200">
-                
-              </li>
-              <li className="cursor-pointer rounded-md p-2 hover:bg-slate-200">
-                Análises
-              </li>
-              <li className="cursor-pointer rounded-md p-2 hover:bg-slate-200">
-                Relatórios
-              </li>
-              <li className="cursor-pointer rounded-md p-2 hover:bg-slate-200">
-                Configurações
-              </li>
-            </ul>
+
+            {sidebarItems.map((item) => (
+                <ul key={item.id} className="py-0">
+                  <Button backgroundColor={'secondary'} id={item.id} width={'full'} borderRadius={'none'} onClick={() => handleNewWindowClick(item.page)}>
+                    <Typography size="xs" align="left">
+                      {item.name}
+                    </Typography>
+                  </Button>
+                </ul>
+              ))}
           </nav>
         </Sidebar.Content>
 
