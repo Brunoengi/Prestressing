@@ -220,7 +220,7 @@ const GeometricPropertiesPage: React.FC = () => {
 
     return (
       <div className="mt-4 mx-auto max-w-md">
-        <table className="w-full min-w-[400px] text-left border-collapse">
+        <table className="w-full min-w-[300px] text-left border-collapse">
           <thead>
             <tr className="bg-gray-100 dark:bg-gray-700">
               <th className="p-2 border-b font-semibold text-gray-700 dark:text-gray-200">Propriedade</th>
@@ -343,7 +343,7 @@ const GeometricPropertiesPage: React.FC = () => {
           </SplitScreen>
       </Panel>
       <Panel>
-        <SplitScreen direction="vertical" >
+        <SplitScreen direction="vertical" sizes={[1,'200px']} >
           <Panel className="flex flex-col items-center justify-center">
             {/* Lógica para renderizar o gráfico */}
             {results && results.points && results.points.length > 0 ? (() => {
