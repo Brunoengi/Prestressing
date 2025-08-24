@@ -9,10 +9,13 @@ electron-next-app
 ├── src
 │   ├── main
 │   │   └── main.ts          # Main entry point for the Electron application
-│   └── renderer
-│       ├── pages
-│       │   └── index.tsx    # Main page of the Next.js application
-│       └── next-env.d.ts     # TypeScript definitions for Next.js
+│   ├── renderer
+│   └── context
+│       └── AppContext.tsx   # Context provider for the application 
+├── pages  
+│   ├── index.tsx    # Main page of the Next.js application
+│   └── next-env.d.ts     # TypeScript definitions for Next.js
+│   └── _app.tsx
 ├── public
 │   └── favicon.ico           # Favicon for the application
 ├── package.json              # npm configuration file

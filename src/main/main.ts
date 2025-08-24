@@ -1,9 +1,11 @@
 import { app, BrowserWindow, ipcMain } from 'electron';
 import path from 'path';
 import url from 'url';
+import fs from 'fs';
 
 // Detecta se o ambiente é de desenvolvimento
 const isDev = process.env.NODE_ENV !== 'production';
+const dataFilePath = path.join(app.getPath('userData'), 'app-data.json');
 
 // Função reutilizável para criar janelas
 function createWindow(pageName: string, width = 1200, height = 800) {
@@ -54,4 +56,31 @@ app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) {
         createWindow('');
     }
+});
+
+function readData() {
+    try {
+        // Lê o arquivo de forma síncrona.
+        return JSON.parse(fs.readFileSync(dataFilePath, 'utf-8'));
+    } catch (error) {
+        // Se o arquivo não existir ou for inválido, retorna um objeto vazio.
+        return {};
+    }
+}
+
+function writeData(data: any) {
+    // Escreve o arquivo de forma síncrona.
+    fs.writeFileSync(dataFilePath, JSON.stringify(data, null, 2));
+}
+
+// IPC handler para obter um valor do "store"
+ipcMain.handle('get-store-value', (event, key: string) => {
+    return readData()[key];
+});
+
+// IPC handler para definir um valor no "store"
+ipcMain.on('set-store-value', (event, key: string, value: any) => {
+    const data = readData();
+    data[key] = value;
+    writeData(data);
 });

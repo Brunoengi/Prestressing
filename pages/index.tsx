@@ -3,7 +3,7 @@ import { Button, Divider, Sidebar, Typography } from 'sosec-ds';
 
   const sidebarItems = [
   { id: 'geometricProps', name: 'Propriedades Geométricas', page: 'geometric-properties' },
-  { id: 'analyses', name: 'Análises', page: 'analyses' },
+  { id: 'combinations', name: 'Esforços e Combinações', page: 'combinations' },
   { id: 'reports', name: 'Relatórios', page: 'reports' },
   { id: 'settings', name: 'Configurações', page: 'settings' },
 ];

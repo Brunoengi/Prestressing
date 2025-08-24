@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { Title, Typography, SplitScreen, Panel, Select, Input, Button, InputGroup, Chart, Table } from 'sosec-ds';
-import { calculateProperties } from '../src/lib/geometricCalculations';
+import { useAppContext, GeometricPropsTableRow } from '@/context/AppContext';
+import { calculateProperties } from '@/lib/geometricCalculations';
 import {
   Chart as ChartJS, // Alias para evitar conflito com o Title do sosec-ds
   CategoryScale,
@@ -109,7 +110,8 @@ const GeometricPropertiesPage: React.FC = () => {
   const [selectedSection, setSelectedSection] = useState<SectionType>('retangular');
   const [inputs, setInputs] = useState<{ [key: string]: string }>({});
   const [results, setResults] = useState<CalculationResults | null>(null);
-
+  const { geometricPropsTable, addGeometricPropsRow, clearGeometricPropsTable } = useAppContext();
+  
   // Efeito para definir os valores iniciais dos inputs quando a seção muda
   useEffect(() => {
     setInputs(initialInputValues[selectedSection] || {});
@@ -178,6 +180,22 @@ const GeometricPropertiesPage: React.FC = () => {
     }
   };
 
+  const handleSave = () => {
+    // Verifica se existem resultados válidos para salvar e se não há erro
+    if (results && results.props && results.props.A !== undefined && results.props.Ixg !== undefined && !results.error) {
+      const newRowData: Omit<GeometricPropsTableRow, 'id'> = {
+        seção: sectionData[selectedSection].label,
+        'Área (cm²)': (results.props.A as number).toFixed(2),
+        'Ixg (cm⁴)': (results.props.Ixg as number).toFixed(2),
+      };
+      addGeometricPropsRow(newRowData);
+    }
+  };
+
+  const handleClearTable = () => {
+    clearGeometricPropsTable();
+  };
+
   const renderSymbol = (symbol: string) => {
     if (symbol.length <= 1) {
       return symbol;
@@ -244,41 +262,38 @@ const GeometricPropertiesPage: React.FC = () => {
 
 
   return (
-    <main className="flex h-screen flex-col items-center py-4">
-    <Title
-      backgroundColor="bg-primary"
-      backgroundType="inline"
-      weight="bold"
-      padding="px-8 "
-      borderRadius="rounded"
-      textColor="text-white"
-    >
+    <main className="flex h-screen flex-col items-center p-[5px]">
+    <Button>
       Propriedades Geométricas
-    </Title>
+      </Button>
     <SplitScreen direction="horizontal" >
       <Panel>
-        <SplitScreen direction="vertical" >
-          <SplitScreen direction="horizontal" >
-          <Typography align='center'>Selecione a Seção Transversal:</Typography>
-            <Select
-              value={selectedSection}
-              onChange={handleSectionChange}
-              contents={{
-                id: 'section-select',
-                name: 'section-select',
-                options: [
-                  { label: sectionData.retangular.label, value: 'retangular' },
-                  { label: '--- Seção T ---', value: 'T_group', disabled: true },
-                  { label: sectionData.T.label, value: 'T' },
-                  { label: sectionData.Tmr.label, value: 'Tmr' },
-                  { label: '--- Seção I ---', value: 'I_group', disabled: true },
-                  { label: sectionData.I.label, value: 'I' },
-                  { label: sectionData.Imr.label, value: 'Imr' },
-                ]
-              }}
-              width="w-64"
-            />
-            </SplitScreen>
+        <SplitScreen direction="vertical" sizes={['80px', 1]} >
+          <div className="flex justify-start items-center h-full">
+            <InputGroup className='flex w-full max-w-md'>
+              <InputGroup.Addon
+                className='min-w-[180px] '
+              >Selecione a Seção Transversal</InputGroup.Addon>
+              <Select
+                className="rounded-l-none"
+                value={selectedSection}
+                onChange={handleSectionChange}
+                contents={{
+                  id: 'section-select',
+                  name: 'section-select',
+                  options: [
+                    { label: sectionData.retangular.label, value: 'retangular' },
+                    { label: '--- Seção T ---', value: 'T_group', disabled: true },
+                    { label: sectionData.T.label, value: 'T' },
+                    { label: sectionData.Tmr.label, value: 'Tmr' },
+                    { label: '--- Seção I ---', value: 'I_group', disabled: true },
+                    { label: sectionData.I.label, value: 'I' },
+                    { label: sectionData.Imr.label, value: 'Imr' },
+                  ]
+                }}
+              />
+            </InputGroup>
+          </div>
 
             
             {currentSectionData && (
@@ -335,13 +350,21 @@ const GeometricPropertiesPage: React.FC = () => {
                   </div>
                 )}
                 <div className="flex justify-center mt-[20px]">
-                  <Button onClick={handleCalculate}>Calcular</Button>
-                  <Button >Salvar</Button>
+                  <Button onClick={handleCalculate} className="mr-2">Calcular</Button>
+                  <Button onClick={handleSave} disabled={!results || !results.props || !!results.error}>Salvar</Button>
                 </div>
               </div>
+              
             )}
+              <div className='mt-auto flex justify-center flex-col'>
+                <Table columns={['id','seção', 'Área (cm²)', 'Ixg (cm⁴)']} maxRows={5} data={geometricPropsTable} />
+                <div className='mt-[20px]'>
+                  <Button onClick={handleClearTable} disabled={geometricPropsTable.length === 0}>Apagar Registros</Button>
+                </div>
+              </div>
           </SplitScreen>
       </Panel>
+      
       <Panel>
         <SplitScreen direction="vertical" sizes={[1,'200px']} >
           <Panel className="flex flex-col items-center justify-center">
@@ -372,7 +395,7 @@ const GeometricPropertiesPage: React.FC = () => {
               const adjustedMaxY = maxY + (paddedMaxRange - rangeY) / 2;
 
               return (
-              <div className="relative w-full h-full max-w-[400px] max-h-[400px] flex items-center justify-center"> {/* Contêiner com tamanho máximo e conteúdo centralizado */}
+              <div className="relative w-full h-full max-w-[500px] max-h-[600px] flex items-center justify-center"> {/* Contêiner com tamanho máximo e conteúdo centralizado */}
                 <Chart
                   type='line' // Tipo de gráfico de linha para conectar os pontos
                   data={{
@@ -417,7 +440,6 @@ const GeometricPropertiesPage: React.FC = () => {
             </Panel>
           </SplitScreen>
       </Panel>
-    
     </SplitScreen>
     </main>
   );
