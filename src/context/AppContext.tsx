@@ -1,124 +1,188 @@
-import React, { createContext, useState, useContext, ReactNode, useEffect } from 'react';
+import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react';
 
-/**
- * Define a forma de uma única linha na tabela de propriedades geométricas.
- * Renomeado de TableRow para ser mais específico.
- */
+// Define a estrutura para os pontos da seção
+export interface Point {
+  x: number;
+  y: number;
+}
+
+// Define os tipos de seção para consistência
+export type SectionType = 'retangular' | 'T' | 'Tmr' | 'I' | 'Imr';
+
+// Define a estrutura para uma linha de dados de seção salva.
+// Armazena todos os dados brutos para uso futuro.
 export interface GeometricPropsTableRow {
-  id: string;
-  seção: string;
-  'Área (cm²)': string;
-  'Ixg (cm⁴)': string;
+  id: number;
+  sectionType: SectionType;
+  sectionLabel: string;
+  inputs: { [key: string]: string };
+  properties: { [key: string]: number };
+  points: Point[];
 }
 
-// Define a forma do estado global compartilhado.
-// Esta estrutura permite adicionar outros "pedaços" de estado no futuro.
-interface AppState {
+// Define a estrutura para uma linha de dados da tabela de resumo de combinações.
+export interface CombinationSummaryRow {
+  id: number;
+  geometricSection?: GeometricPropsTableRow; // Objeto da seção geométrica associada
+  [key: string]: any; // Permite outras propriedades como vao, g1, etc.
+}
+
+// Define o tipo do nosso contexto
+interface AppContextType {
   geometricPropsTable: GeometricPropsTableRow[];
-  // Exemplo: você poderia adicionar dados de outra tabela aqui.
-  // materialTable: MaterialTableRow[];
-}
-
-
-
-// Define a forma completa do contexto, incluindo o estado e as funções (ações).
-interface AppContextType extends AppState {
-  addGeometricPropsRow: (newRowData: Omit<GeometricPropsTableRow, 'id'>) => void;
+  addGeometricPropsRow: (rowData: Omit<GeometricPropsTableRow, 'id'>) => void;
   clearGeometricPropsTable: () => void;
-  // Exemplo: ações para a outra tabela.
-  // addMaterialRow: (newRow: Omit<MaterialTableRow, 'id'>) => void;
+  combinationsSummaryTable: CombinationSummaryRow[];
+  addCombinationRow: (rowData: Omit<CombinationSummaryRow, 'id'>) => void;
+  clearCombinationsSummaryTable: () => void;
 }
 
-// Cria o contexto com um valor padrão indefinido.
+// Cria o contexto com um valor padrão
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
-// Cria o componente Provedor que irá envolver a aplicação.
-export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
+// Componente Provedor do Contexto
+export const AppContextProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
+  const [geometricPropsTable, setGeometricPropsTable] = useState<GeometricPropsTableRow[]>([]);
+  const [combinationsSummaryTable, setCombinationsSummaryTable] = useState<CombinationSummaryRow[]>([]);
+  const [isDataLoaded, setIsDataLoaded] = useState(false);
 
-   // Efeito para carregar os dados do disco na inicialização
+  // Função para carregar os dados do store
+  const loadDataFromStore = () => {
+    if (window.electronAPI) {
+      window.electronAPI.getStoreValue('geometricPropsTable')
+        .then(storedData => {
+          if (storedData && Array.isArray(storedData)) {
+            setGeometricPropsTable(storedData);
+          }
+        })
+        .catch(err => console.error("Erro ao carregar dados de geometria:", err));
+      window.electronAPI.getStoreValue('combinationsSummaryTable')
+        .then(storedData => {
+          if (storedData && Array.isArray(storedData)) {
+            setCombinationsSummaryTable(storedData);
+          }
+        })
+        .catch(err => console.error("Erro ao carregar dados:", err));
+    }
+  };
+
+  // Carrega os dados do store do Electron na montagem inicial
   useEffect(() => {
-    const loadData = async () => {
-      // A API do Electron só está disponível no ambiente Electron
+    let isMounted = true;
+    if (window.electronAPI) {
+      window.electronAPI.getStoreValue('geometricPropsTable')
+        .then(storedData => {
+          if (isMounted && storedData && Array.isArray(storedData)) {
+            setGeometricPropsTable(storedData);
+          }
+        })
+        .catch(err => console.error("Erro ao carregar dados de geometria:", err));
+
+      window.electronAPI.getStoreValue('combinationsSummaryTable')
+        .then(storedData => {
+          if (isMounted && storedData && Array.isArray(storedData)) {
+            setCombinationsSummaryTable(storedData);
+          }
+        })
+        .catch(err => console.error("Erro ao carregar dados de combinações:", err))
+        .finally(() => { if(isMounted) setIsDataLoaded(true) });
+    } else {
+      // Fallback para ambiente web, onde a API do Electron não existe
+      setIsDataLoaded(true);
+    }
+  }, []);
+
+  // Ouve por atualizações de outras janelas
+  useEffect(() => {
+    if (window.electronAPI && window.electronAPI.on) {
+      const handleStoreUpdate = (event: any, key: string) => {
+        // Se a atualização for para a tabela que nos interessa, recarregamos os dados.
+        if (key === 'geometricPropsTable') {
+          console.log('Recebido evento de atualização para geometricPropsTable. Recarregando...');
+          loadDataFromStore();
+        } else if (key === 'combinationsSummaryTable') {
+          console.log('Recebido evento de atualização para combinationsSummaryTable. Recarregando...');
+          loadDataFromStore();
+        }
+      };
+      window.electronAPI.on('store-updated', handleStoreUpdate);
+
+      // Função de limpeza: é executada quando o componente é desmontado.
+      return () => {
+        window.electronAPI.removeListener('store-updated', handleStoreUpdate);
+      };
+    }
+  }, []); // O array vazio garante que o efeito só rode na montagem e a limpeza na desmontagem.
+
+  const addGeometricPropsRow = (rowData: Omit<GeometricPropsTableRow, 'id'>) => {
+    if (!isDataLoaded) return;
+    
+    // Usa a forma funcional do setState para garantir que estamos usando o estado mais recente.
+    setGeometricPropsTable(prevTable => {
+      const nextId = prevTable.length > 0 ? Math.max(...prevTable.map(row => row.id)) + 1 : 1;
+      const newRow = { ...rowData, id: nextId };
+      const updatedTable = [...prevTable, newRow];
+      
+      // Salva a tabela atualizada no store.
       if (window.electronAPI) {
-        // Carrega a tabela e o próximo ID em paralelo para otimizar a inicialização
-        const [storedTable, storedNextId] = await Promise.all([
-          window.electronAPI.getStoreValue('geometricPropsTable'),
-          window.electronAPI.getStoreValue('nextGeometricPropId')
-        ]);
-
-        if (storedTable && Array.isArray(storedTable)) {
-          setState(prevState => ({
-            ...prevState,
-            geometricPropsTable: storedTable,
-          }));
-        }
-        // Prioriza o ID salvo. Se não existir, calcula a partir da tabela como fallback.
-        if (typeof storedNextId === 'number' && storedNextId > 0) {
-          setNextId(storedNextId);
-        } else if (storedTable && storedTable.length > 0) {
-          const maxId = Math.max(...storedTable.map(row => parseInt(row.id, 10) || 0));
-          setNextId(maxId + 1);
-        }
+        window.electronAPI.setStoreValueAndNotify('geometricPropsTable', updatedTable);
       }
-      setIsInitialized(true); // Marca a inicialização como completa
-    };
-
-    loadData();
-  }, []); // Array vazio garante que rode apenas uma vez
-
-  const [state, setState] = useState<AppState>({
-    geometricPropsTable: [],
-    // materialTable: [],
-  });
-  const [nextId, setNextId] = useState(1);
-  const [isInitialized, setIsInitialized] = useState(false); // Flag para controlar a carga inicial
-
-  // Efeito para salvar os dados no disco sempre que a tabela for alterada
-  useEffect(() => {
-    // Só salva os dados se a inicialização já tiver ocorrido.
-    // Isso evita que o estado inicial vazio sobrescreva os dados salvos antes de serem carregados.
-    if (isInitialized && window.electronAPI) {
-      window.electronAPI.setStoreValue('geometricPropsTable', state.geometricPropsTable);
-    }
-  }, [state.geometricPropsTable, isInitialized]); // Roda sempre que a tabela ou o status de inicialização mudar
-
-  // Efeito para salvar o próximo ID a ser usado, garantindo que ele seja persistente.
-  useEffect(() => {
-    if (isInitialized && window.electronAPI) {
-      window.electronAPI.setStoreValue('nextGeometricPropId', nextId);
-    }
-  }, [nextId, isInitialized]); // Roda sempre que o nextId ou o status de inicialização mudar
-
-  // Ações específicas para a tabela de propriedades geométricas
-  const addGeometricPropsRow = (newRowData: Omit<GeometricPropsTableRow, 'id'>) => {
-    const newRowWithId: GeometricPropsTableRow = { id: nextId.toString(), ...newRowData };
-    setState(prevState => ({
-      ...prevState,
-      geometricPropsTable: [...prevState.geometricPropsTable, newRowWithId],
-    }));
-    setNextId(prevId => prevId + 1);
+      return updatedTable;
+    });
   };
 
   const clearGeometricPropsTable = () => {
-    setState(prevState => ({ ...prevState, geometricPropsTable: [] }));
-    // O nextId não é resetado para garantir que os IDs sejam sempre únicos.
+    if (!isDataLoaded) return;
+
+    setGeometricPropsTable(() => {
+      if (window.electronAPI) {
+        window.electronAPI.setStoreValueAndNotify('geometricPropsTable', []);
+      }
+      return [];
+    });
   };
 
-  // Agrupa o estado e as ações para passar para o Provider.
-  const value = {
-    ...state,
-    addGeometricPropsRow,
-    clearGeometricPropsTable,
+  const addCombinationRow = (rowData: Omit<CombinationSummaryRow, 'id'>) => {
+    if (!isDataLoaded) return;
+    
+    setCombinationsSummaryTable(prevTable => {
+      const nextId = prevTable.length > 0 ? Math.max(...prevTable.map(row => row.id)) + 1 : 1;
+      const newRow = { ...rowData, id: nextId };
+      const updatedTable = [...prevTable, newRow];
+      
+      if (window.electronAPI) {
+        window.electronAPI.setStoreValueAndNotify('combinationsSummaryTable', updatedTable);
+      }
+      return updatedTable;
+    });
   };
 
-  return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
+  const clearCombinationsSummaryTable = () => {
+    if (!isDataLoaded) return;
+
+    setCombinationsSummaryTable(() => {
+      if (window.electronAPI) {
+        window.electronAPI.setStoreValueAndNotify('combinationsSummaryTable', []);
+      }
+      return [];
+    });
+  };
+
+  return (
+    <AppContext.Provider value={{ 
+      geometricPropsTable, addGeometricPropsRow, clearGeometricPropsTable,
+      combinationsSummaryTable, addCombinationRow, clearCombinationsSummaryTable
+    }}>
+      {children}
+    </AppContext.Provider>
+  );
 };
 
-// Hook customizado para consumir o contexto de forma fácil e segura.
+// Hook customizado para usar o contexto facilmente
 export const useAppContext = () => {
   const context = useContext(AppContext);
   if (context === undefined) {
-    throw new Error('useAppContext deve ser usado dentro de um AppProvider');
+    throw new Error('useAppContext must be used within an AppContextProvider');
   }
   return context;
 };

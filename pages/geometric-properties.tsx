@@ -111,6 +111,7 @@ const GeometricPropertiesPage: React.FC = () => {
   const [inputs, setInputs] = useState<{ [key: string]: string }>({});
   const [results, setResults] = useState<CalculationResults | null>(null);
   const { geometricPropsTable, addGeometricPropsRow, clearGeometricPropsTable } = useAppContext();
+  console.log(geometricPropsTable)
   
   // Efeito para definir os valores iniciais dos inputs quando a seção muda
   useEffect(() => {
@@ -121,6 +122,21 @@ const GeometricPropertiesPage: React.FC = () => {
   const currentSectionData = useMemo(() => {
     return sectionData[selectedSection];
   }, [selectedSection]);
+
+  // Transforma os dados do contexto para o formato esperado pela tabela de resumo
+  const tableDataForDisplay = useMemo(() => {
+    // Seja defensivo contra dados antigos que podem não ter a nova estrutura.
+    return geometricPropsTable.map(row => {
+      const area = row.properties?._A;
+      const inertia = row.properties?._Ix;
+      return {
+        id: row.id,
+        seção: row.sectionLabel || (row as any).seção || 'N/A', // Fallback para a estrutura antiga
+        'Área (cm²)': typeof area === 'number' ? area.toFixed(2) : 'N/A',
+        'Ixg (cm⁴)': typeof inertia === 'number' ? inertia.toFixed(2) : 'N/A',
+      };
+    });
+  }, [geometricPropsTable]);
 
   const handleSectionChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const newSection = e.target.value as SectionType;
@@ -157,20 +173,11 @@ const GeometricPropertiesPage: React.FC = () => {
     }, {} as { [key: string]: number });
 
     try {
-      const calculatedData = calculateProperties(selectedSection, numericInputs) as CalculationResults;
+      const calculatedData = calculateProperties(selectedSection, numericInputs) as { props: { [key: string]: number }, points: { x: number, y: number }[] };
 
       if (calculatedData && calculatedData.props) {
-        // Prepara as propriedades específicas para exibição na tabela,
-        // mapeando 'Ix' (inércia no eixo do centroide) para 'Ixg' para exibição.
-        const displayProps = {
-          A: calculatedData.props.A,
-          Ixg: calculatedData.props.Ix, // 'Ixg' é o nome de exibição para a propriedade 'Ix'
-        };
-
-        console.log('Propriedades para a tabela:', displayProps);
-
-        // Atualiza o estado com os pontos para o gráfico e as propriedades formatadas para a tabela.
-        setResults({ props: displayProps, points: calculatedData.points || [] });
+        // Armazena os resultados brutos (propriedades e pontos) no estado.
+        setResults({ props: calculatedData.props, points: calculatedData.points || [] });
       } else {
         setResults({ error: "O cálculo não retornou resultados." });
       }
@@ -182,11 +189,20 @@ const GeometricPropertiesPage: React.FC = () => {
 
   const handleSave = () => {
     // Verifica se existem resultados válidos para salvar e se não há erro
-    if (results && results.props && results.props.A !== undefined && results.props.Ixg !== undefined && !results.error) {
+    if (results && results.props && results.points && !results.error) {
+      // Garante que todas as propriedades sejam salvas como números.
+      // Isso evita que valores formatados como string (ex: "2500.00") sejam persistidos.
+      const numericProperties = Object.entries(results.props).reduce((acc, [key, value]) => {
+        acc[key] = typeof value === 'string' ? parseFloat(value) : value;
+        return acc;
+      }, {} as { [key: string]: number });
+
       const newRowData: Omit<GeometricPropsTableRow, 'id'> = {
-        seção: sectionData[selectedSection].label,
-        'Área (cm²)': (results.props.A as number).toFixed(2),
-        'Ixg (cm⁴)': (results.props.Ixg as number).toFixed(2),
+        sectionType: selectedSection,
+        sectionLabel: sectionData[selectedSection].label,
+        inputs: inputs,
+        properties: numericProperties,
+        points: results.points,
       };
       addGeometricPropsRow(newRowData);
     }
@@ -222,16 +238,23 @@ const GeometricPropertiesPage: React.FC = () => {
 
     // Mapeia as chaves retornadas pelo cálculo para os nomes e unidades desejados na tabela.
     // A propriedade 'Ix' (Momento de Inércia no eixo x do centroide) é exibida como 'Ixg'.
-    const propertyDisplayConfig: { [key: string]: { name: string; unit: string } } = {
-      A: { name: 'A', unit: 'cm²' },
-      Ixg: { name: 'Ixg', unit: 'cm⁴' },
+    const propertyDisplayConfig: { [key: string]: { name: React.ReactNode; unit: string; description: string } } = {
+      A: { name: 'A', unit: 'cm²', description: 'Área da Seção' },
+      yc: { name: <>y<sub>cg</sub></>, unit: 'cm', description: 'Posição Y do Centroide' },
+      xc: { name: <>x<sub>cg</sub></>, unit: 'cm', description: 'Posição X do Centroide' },
+      Ix: { name: <>I<sub>xg</sub></>, unit: 'cm⁴', description: 'Inércia em torno do eixo X do centroide' },
+      Iy: { name: <>I<sub>yg</sub></>, unit: 'cm⁴', description: 'Inércia em torno do eixo Y do centroide' },
     };
 
     const propertiesToDisplay = Object.entries(results.props)
       .filter(([key]) => propertyDisplayConfig[key]) // Apenas exibe propriedades que têm uma configuração de exibição.
       .map(([key, value]) => ({
         key,
-        name: propertyDisplayConfig[key].name,
+        name: (
+          <span title={propertyDisplayConfig[key].description}>
+            {propertyDisplayConfig[key].name}
+          </span>
+        ),
         value: value !== undefined && value !== null ? (typeof value === 'number' ? value.toFixed(2) : String(value)) : 'N/A',
         unit: propertyDisplayConfig[key].unit,
       }));
@@ -357,7 +380,7 @@ const GeometricPropertiesPage: React.FC = () => {
               
             )}
               <div className='mt-auto flex justify-center flex-col'>
-                <Table columns={['id','seção', 'Área (cm²)', 'Ixg (cm⁴)']} maxRows={5} data={geometricPropsTable} />
+                <Table columns={['id','seção', 'Área (cm²)', 'Ixg (cm⁴)']} maxRows={5} data={tableDataForDisplay} />
                 <div className='mt-[20px]'>
                   <Button onClick={handleClearTable} disabled={geometricPropsTable.length === 0}>Apagar Registros</Button>
                 </div>

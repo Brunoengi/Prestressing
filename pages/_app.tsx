@@ -1,15 +1,14 @@
 import type { AppProps } from 'next/app';
-import { AppProvider } from '@/context/AppContext';
+import { AppContextProvider } from '@/context/AppContext';
 import 'sosec-ds/styles.css';
 
 // 2. Importe seus estilos globais do Tailwind.
-import './globals.css';
+import '../styles/globals.css';
 
 export default function MyApp({ Component, pageProps }: AppProps) {
   return (
-    <AppProvider>
+    <AppContextProvider>
       <Component {...pageProps} />
-    </AppProvider>
+    </AppContextProvider>
   );
 }
-

@@ -37,6 +37,12 @@ function createWindow(pageName: string, width = 1200, height = 800) {
 }
 
 app.on('ready', () => {
+    // Limpa os dados da tabela da sessão anterior para garantir um início limpo.
+    console.log('Aplicação pronta. Limpando dados da sessão anterior...');
+    const data = readData();
+    data['geometricPropsTable'] = []; // Define a tabela como um array vazio
+    data['combinationsSummaryTable'] = []; // Limpa também a tabela de combinações
+    writeData(data);
     // Cria a janela principal, carregando a página inicial (index)
     createWindow('');
 });
@@ -78,9 +84,19 @@ ipcMain.handle('get-store-value', (event, key: string) => {
     return readData()[key];
 });
 
-// IPC handler para definir um valor no "store"
-ipcMain.on('set-store-value', (event, key: string, value: any) => {
+// IPC handler para definir um valor no "store" e notificar outras janelas
+ipcMain.on('set-store-value-and-notify', (event, key: string, value: any) => {
+    // 1. Salva o valor no store
     const data = readData();
     data[key] = value;
     writeData(data);
+
+    // 2. Itera sobre todas as janelas abertas e envia uma notificação de atualização.
+    // Isso mantém todas as janelas sincronizadas.
+    BrowserWindow.getAllWindows().forEach(win => {
+        // Evita enviar a notificação de volta para a janela que originou o evento.
+        if (win.webContents.id !== event.sender.id) {
+            win.webContents.send('store-updated', key);
+        }
+    });
 });

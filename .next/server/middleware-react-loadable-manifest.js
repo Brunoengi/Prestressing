@@ -1,1 +1,1 @@
-self.__REACT_LOADABLE_MANIFEST="{}"
+self.__REACT_LOADABLE_MANIFEST="{\"forca-protensao.tsx -> sosec-ds\":{\"id\":\"forca-protensao.tsx -> sosec-ds\",\"files\":[]}}"
