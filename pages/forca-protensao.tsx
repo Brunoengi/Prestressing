@@ -119,6 +119,10 @@ const ForcaProtensaoPage: React.FC = () => {
   const [tendonVerticalOffset, setTendonVerticalOffset] = useState<number>(0);
   const [secondChartPointY, setSecondChartPointY] = useState<number | null>(null);
   const [activeCombinationData, setActiveCombinationData] = useState<CombinationSummaryRow | null>(null);
+  // Estados para os novos inputs
+  const [sectionsToSubdivide, setSectionsToSubdivide] = useState<number>(11);
+  const [estimatedLossPercentage, setEstimatedLossPercentage] = useState<number>(20);
+  const [prestressingSteel, setPrestressingSteel] = useState<string>('');
 
   // 3. Prepara as listas de opções para cada um dos selects.
   const grauProtensaoOptions = [
@@ -147,6 +151,48 @@ const ForcaProtensaoPage: React.FC = () => {
         label: label,
       };
     })
+  ];
+
+  // Opções para os novos selects
+  const subdivisionOptions = [
+    { label: '11 seções', value: 11 },
+    { label: '15 seções', value: 15 },
+    { label: '21 seções', value: 21 },
+  ];
+
+  const lossPercentageOptions = Array.from({ length: 16 }, (_, i) => 15 + i).map(value => ({
+    label: `${value} %`,
+    value: value,
+  }));
+
+  // Opções para o tipo de armadura de protensão
+  const prestressingSteelOptions = [
+    { label: 'Selecione uma armadura', value: '', disabled: true },
+    // Grupo CP 190
+    { label: '--- CP 190 ---', value: 'group_cp190', disabled: true },
+    { label: 'CP 190 RB 9,5', value: 'cp190_9.5' },
+    { label: 'CP 190 RB 12,7', value: 'cp190_12.7' },
+    { label: 'CP 190 RB 15,2', value: 'cp190_15.2' },
+    // Grupo CP 210
+    { label: '--- CP 210 ---', value: 'group_cp210', disabled: true },
+    { label: 'CP 210 RB 9,5', value: 'cp210_9.5' },
+    { label: 'CP 210 RB 12,7', value: 'cp210_12.7' },
+    { label: 'CP 210 RB 15,2', value: 'cp210_15.2' },
+    // Grupo CP 220
+    { label: '--- CP 220 ---', value: 'group_cp220', disabled: true },
+    { label: 'CP 220 RB 9,5', value: 'cp220_9.5' },
+    { label: 'CP 220 RB 12,7', value: 'cp220_12.7' },
+    { label: 'CP 220 RB 15,2', value: 'cp220_15.2' },
+    // Grupo CP 230
+    { label: '--- CP 230 ---', value: 'group_cp230', disabled: true },
+    { label: 'CP 230 RB 9,5', value: 'cp230_9.5' },
+    { label: 'CP 230 RB 12,7', value: 'cp230_12.7' },
+    { label: 'CP 230 RB 15,2', value: 'cp230_15.2' },
+    // Grupo CP 240
+    { label: '--- CP 240 ---', value: 'group_cp240', disabled: true },
+    { label: 'CP 240 RB 9,5', value: 'cp240_9.5' },
+    { label: 'CP 240 RB 12,7', value: 'cp240_12.7' },
+    { label: 'CP 240 RB 15,2', value: 'cp240_15.2' },
   ];
 
   // Efeito para sincronizar a seleção da seção geométrica quando uma combinação é escolhida.
@@ -223,6 +269,18 @@ const ForcaProtensaoPage: React.FC = () => {
 
   const handleCombinationChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     setSelectedCombination(Number(e.target.value));
+  };
+
+  const handleSubdivisionChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    setSectionsToSubdivide(Number(e.target.value));
+  };
+
+  const handleLossPercentageChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    setEstimatedLossPercentage(Number(e.target.value));
+  };
+
+  const handlePrestressingSteelChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    setPrestressingSteel(e.target.value);
   };
 
   return (
@@ -316,7 +374,7 @@ const ForcaProtensaoPage: React.FC = () => {
       </div>
 
       {/* Seção do Gráfico */}
-      <div className="mt-10 w-full max-w-5xl grid grid-cols-1 md:grid-cols-2 gap-8">
+      <div className="mt-10 w-full max-w-5xl grid grid-cols-2 gap-8">
         {activeCombinationData?.geometricSection?.points ? (
           <>
             {/* Gráfico 1 */}
@@ -344,12 +402,60 @@ const ForcaProtensaoPage: React.FC = () => {
             </div>
           </>
         ) : (
-          <div className="md:col-span-2 flex items-center justify-center h-[400px] border border-dashed border-slate-300 rounded-md bg-slate-50">
+          <div className="col-span-2 flex items-center justify-center h-[400px] border border-dashed border-slate-300 rounded-md bg-slate-50">
             <Typography className="text-slate-500 text-center p-4">
               Selecione uma "Opção Salva" para visualizar os gráficos da seção.
             </Typography>
           </div>
         )}
+      </div>
+
+      {/* Novos Inputs abaixo dos gráficos */}
+      <div className="mt-8 w-full max-w-4xl space-y-6">
+        {/* Input: Subdivisão da Viga */}
+        <InputGroup>
+          <InputGroup.Addon className="min-w-[280px]">Quantas seções deve-se subdividir a viga?</InputGroup.Addon>
+          <SosecSelect
+            className="rounded-l-none"
+            value={sectionsToSubdivide}
+            onChange={handleSubdivisionChange}
+            contents={{
+              id: 'subdivision-select',
+              name: 'subdivision-select',
+              options: subdivisionOptions,
+            }}
+          />
+        </InputGroup>
+
+        {/* Input: Perdas Estimadas */}
+        <InputGroup>
+          <InputGroup.Addon className="min-w-[280px]">Porcentagem de Perdas Estimadas (%)</InputGroup.Addon>
+          <SosecSelect
+            className="rounded-l-none"
+            value={estimatedLossPercentage}
+            onChange={handleLossPercentageChange}
+            contents={{
+              id: 'loss-percentage-select',
+              name: 'loss-percentage-select',
+              options: lossPercentageOptions,
+            }}
+          />
+        </InputGroup>
+
+        {/* Input: Armadura de Protensão */}
+        <InputGroup>
+          <InputGroup.Addon className="min-w-[280px]">Armadura de Protensão</InputGroup.Addon>
+          <SosecSelect
+            className="rounded-l-none"
+            value={prestressingSteel}
+            onChange={handlePrestressingSteelChange}
+            contents={{
+              id: 'prestressing-steel-select',
+              name: 'prestressing-steel-select',
+              options: prestressingSteelOptions,
+            }}
+          />
+        </InputGroup>
       </div>
     </main>
   );
