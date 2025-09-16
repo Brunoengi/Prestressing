@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { Title, InputGroup, Typography } from 'sosec-ds';
+import { Title, InputGroup, Typography, Button } from 'sosec-ds';
 import { useAppContext, CombinationSummaryRow } from '@/context/AppContext';
 import dynamic from 'next/dynamic';
 import {
@@ -108,6 +108,19 @@ const SectionChart: React.FC<SectionChartProps> = ({ title, points, movingPoint,
   return <Chart type="line" data={chartData} options={chartOptions} />;
 };
 
+// Define a estrutura para uma linha da tabela de resultados
+interface ResultRow {
+  id: number;
+  protensao: 'Limitada' | 'Completa';
+  pInfinitoCalculo: string | number;
+  pInfinitoProjeto: string | number;
+  piCalculo: string | number;
+  piProjeto: string | number;
+  armadura: string;
+  numCordoalhas: string | number;
+  numCabos: string | number;
+}
+
 const ForcaProtensaoPage: React.FC = () => {
   // 1. Acessa o contexto da aplicação para obter os dados salvos da tabela de resumo de combinações.
   const { combinationsSummaryTable } = useAppContext();
@@ -123,6 +136,7 @@ const ForcaProtensaoPage: React.FC = () => {
   const [sectionsToSubdivide, setSectionsToSubdivide] = useState<number>(11);
   const [estimatedLossPercentage, setEstimatedLossPercentage] = useState<number>(20);
   const [prestressingSteel, setPrestressingSteel] = useState<string>('');
+  const [resultsTable, setResultsTable] = useState<ResultRow[]>([]);
 
   // 3. Prepara as listas de opções para cada um dos selects.
   const grauProtensaoOptions = [
@@ -283,6 +297,23 @@ const ForcaProtensaoPage: React.FC = () => {
     setPrestressingSteel(e.target.value);
   };
 
+  const handleGenerateResults = () => {
+    // Lógica de validação (ex: garantir que uma combinação e armadura foram selecionadas)
+    if (!selectedCombination || !prestressingSteel) {
+      alert('Por favor, selecione uma "Opção Salva" e uma "Armadura de Protensão" antes de gerar os resultados.');
+      return;
+    }
+
+    // Lógica para adicionar uma nova linha à tabela de resultados.
+    // Os valores de cálculo são placeholders por enquanto.
+    const newResult: ResultRow = {
+      id: resultsTable.length + 1,
+      protensao: grauProtensao === 'limitada' ? 'Limitada' : 'Completa',
+      armadura: prestressingSteelOptions.find(opt => opt.value === prestressingSteel)?.label || prestressingSteel,
+      pInfinitoCalculo: "...", pInfinitoProjeto: "...", piCalculo: "...", piProjeto: "...", numCordoalhas: "...", numCabos: "...",
+    };
+    setResultsTable(prev => [...prev, newResult]);
+  };
   return (
     <main className="flex h-screen flex-col items-center p-8 bg-white">
       <Title>Força de Protensão</Title>
@@ -456,6 +487,54 @@ const ForcaProtensaoPage: React.FC = () => {
             }}
           />
         </InputGroup>
+
+        {/* Botão para Gerar Resultados */}
+        <div className="flex justify-center pt-4">
+          <Button onClick={handleGenerateResults}>
+            Gerar Resultados
+          </Button>
+        </div>
+      </div>
+
+      {/* Tabela de Resultados */}
+      <div className="mt-10 w-full max-w-7xl">
+        <Title size="sm" align="center" className="mb-4">Resultados Gerados</Title>
+        <div className="overflow-x-auto rounded-md border border-slate-200 bg-white">
+          <table className="min-w-full divide-y divide-slate-200 text-sm">
+            <thead className="bg-slate-50">
+              <tr>
+                <th className="px-4 py-2 text-left font-semibold text-slate-600">Id</th>
+                <th className="px-4 py-2 text-left font-semibold text-slate-600">Protensão</th>
+                <th className="px-4 py-2 text-left font-semibold text-slate-600">P<sub>∞ <sub>cálculo</sub></sub></th>
+                <th className="px-4 py-2 text-left font-semibold text-slate-600">P<sub>∞ <sub>projeto</sub></sub></th>
+                <th className="px-4 py-2 text-left font-semibold text-slate-600">P<sub>i <sub>cálculo</sub></sub></th>
+                <th className="px-4 py-2 text-left font-semibold text-slate-600">P<sub>i <sub>projeto</sub></sub></th>
+                <th className="px-4 py-2 text-left font-semibold text-slate-600">Armadura</th>
+                <th className="px-4 py-2 text-left font-semibold text-slate-600">nº Cordoalhas/Cabo</th>
+                <th className="px-4 py-2 text-left font-semibold text-slate-600">nº Cabos</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-200">
+              {resultsTable.length > 0 ? (
+                resultsTable.map((row) => (
+                  <tr key={row.id} className="hover:bg-slate-50">
+                    <td className="px-4 py-2 whitespace-nowrap">{row.id}</td>
+                    <td className="px-4 py-2 whitespace-nowrap">{row.protensao}</td>
+                    <td className="px-4 py-2 whitespace-nowrap">{row.pInfinitoCalculo}</td>
+                    <td className="px-4 py-2 whitespace-nowrap">{row.pInfinitoProjeto}</td>
+                    <td className="px-4 py-2 whitespace-nowrap">{row.piCalculo}</td>
+                    <td className="px-4 py-2 whitespace-nowrap">{row.piProjeto}</td>
+                    <td className="px-4 py-2 whitespace-nowrap">{row.armadura}</td>
+                    <td className="px-4 py-2 whitespace-nowrap">{row.numCordoalhas}</td>
+                    <td className="px-4 py-2 whitespace-nowrap">{row.numCabos}</td>
+                  </tr>
+                ))
+              ) : (
+                <tr><td colSpan={9} className="text-center py-4 text-slate-500">Nenhum resultado foi gerado ainda.</td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
     </main>
   );
