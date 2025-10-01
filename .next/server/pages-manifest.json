@@ -3,6 +3,6 @@
   "/_error": "pages/_error.js",
   "/_document": "pages/_document.js",
   "/": "pages/index.js",
-  "/forca-protensao": "pages/forca-protensao.js",
+  "/geometric-properties": "pages/geometric-properties.js",
   "/combinations": "pages/combinations.js"
 }

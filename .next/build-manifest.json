@@ -27,10 +27,15 @@
       "static/chunks/main.js",
       "static/chunks/pages/_error.js"
     ],
-    "/forca-protensao": [
+    "/combinations": [
       "static/chunks/webpack.js",
       "static/chunks/main.js",
-      "static/chunks/pages/forca-protensao.js"
+      "static/chunks/pages/combinations.js"
+    ],
+    "/geometric-properties": [
+      "static/chunks/webpack.js",
+      "static/chunks/main.js",
+      "static/chunks/pages/geometric-properties.js"
     ]
   },
   "ampFirstPages": []
